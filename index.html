@@ -37,6 +37,9 @@
   .link { display:inline-block; margin-top:18px; background:none; border:0; color:var(--green); font:inherit; font-weight:600; cursor:pointer; }
   .err { min-height:20px; margin-top:10px; font-size:13px; color:#C0392B; }
   .note { margin-top:12px; font-size:13px; text-align:center; }
+  .ilbl { font-size:12px; font-weight:600; color:#5B6B63; margin-bottom:6px; }
+  .istep { margin:0; font-size:15px; line-height:1.5; color:#1C2A24; }
+  #install { background:#F1F5EC; border-radius:12px; padding:14px 16px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -55,14 +58,18 @@
         <label for="url">App link</label>
         <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
         <div class="err" id="err"></div>
-        <button class="btn" id="save">Save and open</button>
-        <p class="note">The link is kept on this phone only, never on the page.</p>
+        <button class="btn" id="save">Save link</button>
+        <p class="note">The link is kept on this device only, never on the page.</p>
       </div>
       <button class="link" id="cancel" hidden>Keep the old link</button>
     </section>
 
     <section id="home" hidden>
       <p id="status">Opening your Money Tracker…</p>
+      <div class="box" id="install" hidden>
+        <div class="ilbl">Get the icon</div>
+        <p class="istep" id="istep"></p>
+      </div>
       <div class="box">
         <a class="btn" id="open" href="#">Open Money Tracker</a>
       </div>
@@ -112,6 +119,8 @@ function fitMarkCore(box, L, R, split) { /* Money ink from left edge to the spli
 function fitMark() {
   var box = document.getElementById('wmBox');
   fitMarkCore(box, document.getElementById('wmL'), document.getElementById('wmR'), box.clientWidth / 2);
+  var top = box.offsetHeight + 16, logo = document.querySelector('.logo'); /* icon sits under the word, never on it */
+  logo.style.top = top + 'px'; document.querySelector('.band').style.height = (top + 104 + 36) + 'px';
 }
 fitMark(); window.addEventListener('resize', fitMark);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
@@ -120,10 +129,18 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
   function get() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function ok(u) { return /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec(\?.*)?$/.test(u); }
   function show(which) { $('setup').hidden = which !== 'setup'; $('home').hidden = which !== 'home'; }
+  /* Opens the app by itself only from the installed icon. In a browser tab it stays here, so the page can still be installed. */
+  var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var mac = !ios && /Macintosh/.test(navigator.userAgent), safari = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Edg/.test(navigator.userAgent);
   function home(auto) {
     var u = get(); $('open').href = u; show('home');
-    if (auto) { setTimeout(function () { location.href = u; }, 400); }
-    else { $('status').textContent = 'Tap below to open it again.'; }
+    if (auto && app) { setTimeout(function () { location.href = u; }, 400); return; }
+    $('install').hidden = app;
+    $('status').textContent = app ? 'Tap below to open it again.' : 'Your link is saved on this device.';
+    $('istep').textContent = ios ? 'Tap Share, then Add to Home Screen. Open Money Tracker from that icon.'
+      : (mac && safari) ? 'In the File menu, choose Add to Dock. Open Money Tracker from the Dock.'
+      : 'In the browser menu, choose Cast, save and share, then Install page as app. Open Money Tracker from that icon.';
   }
   $('save').onclick = function () {
     var u = $('url').value.trim();
@@ -136,7 +153,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
   $('cancel').onclick = function () { home(false); };
   /* When the app is closed and you come back to this screen, offer the button instead of reopening on its own. */
   window.addEventListener('pageshow', function (e) { if (e.persisted && get()) home(false); });
-  if (get() && ok(get())) home(true); else show('setup');
+  if (/[?&]setup\b/.test(location.search)) { show('setup'); if (get()) $('cancel').hidden = false; }
+  else if (get() && ok(get())) home(true); else show('setup');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
