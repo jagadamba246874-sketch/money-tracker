@@ -2,6 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* From the installed icon, go to the app at once, before this page draws. While Google loads the app, the screen shows the login's plain two-tone background. */
+(function () { try {
+  var u = localStorage.getItem('dmt.appUrl') || '';
+  var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (app && !/[?&]setup\b/.test(location.search) && /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec(\?.*)?$/.test(u)) {
+    document.documentElement.className += ' go'; location.replace(u);
+  }
+} catch (e) {} })();
+</script>
+<style>
+  html.go body > * { display:none !important; }
+  html.go, html.go body { background:linear-gradient(90deg,#fff min(50%,720px),#EEF3E6 min(50%,720px)) !important; min-height:100vh; }
+  @media (max-width:760px) { html.go, html.go body { background:linear-gradient(180deg,#EEF3E6 calc(env(safe-area-inset-top) + 252px),#fff calc(env(safe-area-inset-top) + 252px)) !important; } }
+</style>
 <title>Money Tracker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3E6">
@@ -41,6 +56,7 @@
   .istep { margin:0; font-size:15px; line-height:1.5; color:#1C2A24; }
   #install { background:#F1F5EC; border-radius:12px; padding:14px 16px; }
   [hidden] { display:none !important; }
+  html, body { scrollbar-width:none; } ::-webkit-scrollbar { display:none; width:0; height:0; }
 </style>
 </head>
 <body>
@@ -135,7 +151,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
   var mac = !ios && /Macintosh/.test(navigator.userAgent), safari = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Edg/.test(navigator.userAgent);
   function home(auto) {
     var u = get(); $('open').href = u; show('home');
-    if (auto && app) { setTimeout(function () { location.href = u; }, 400); return; }
+    if (auto && app) { location.replace(u); return; }
     $('install').hidden = app;
     $('status').textContent = app ? 'Tap below to open it again.' : 'Your link is saved on this device.';
     $('istep').textContent = ios ? 'Tap Share, then Add to Home Screen. Open Money Tracker from that icon.'
@@ -154,7 +170,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
   /* When the app is closed and you come back to this screen, offer the button instead of reopening on its own. */
   window.addEventListener('pageshow', function (e) { if (e.persisted && get()) home(false); });
   if (/[?&]setup\b/.test(location.search)) { show('setup'); if (get()) $('cancel').hidden = false; }
-  else if (get() && ok(get())) home(true); else show('setup');
+  else if (/\bgo\b/.test(document.documentElement.className)) {} else if (get() && ok(get())) home(true); else show('setup');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
