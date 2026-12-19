@@ -16,8 +16,10 @@
   html.go body > *:not(#appf) { display:none !important; }
   #appf { position:fixed; top:0; left:0; width:100%; height:100%; border:0; margin:0; padding:0; background:transparent; }
   html.go, html.go body { overflow:hidden; }
-  html.go, html.go body { background:linear-gradient(90deg,#fff min(50%,720px),#EEF3E6 min(50%,720px)) !important; min-height:100vh; }
-  @media (max-width:760px) { html.go, html.go body { background:linear-gradient(180deg,#EEF3E6 calc(env(safe-area-inset-top) + 252px),#fff calc(env(safe-area-inset-top) + 252px)) !important; } }
+  /* background-color is also what the iPhone shows behind the clock, so it stays a plain colour; the app tells this page which one */
+  html.go, html.go body { background-color:var(--bar,#EEF3E6) !important; background-image:linear-gradient(90deg,#fff min(50%,720px),#EEF3E6 min(50%,720px)) !important; min-height:100vh; }
+  @media (max-width:760px) { html.go, html.go body { background-image:linear-gradient(180deg,#EEF3E6 calc(env(safe-area-inset-top) + 252px),#fff calc(env(safe-area-inset-top) + 252px)) !important; } }
+  html.go.inapp, html.go.inapp body { background-image:none !important; }
 </style>
 <title>Money Tracker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -152,6 +154,15 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var mac = !ios && /Macintosh/.test(navigator.userAgent), safari = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Edg/.test(navigator.userAgent);
   /* The app runs in a full-screen frame on this page, so the installed icon keeps its own window. */
+  /* The app (inside the frame) says which colour sits under the clock: the login's pale green or the app's grey. Only these two are taken. */
+  window.addEventListener('message', function (e) {
+    var h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; }
+    if (!(h === 'script.google.com' || /\.googleusercontent\.com$/.test(h))) return;
+    var c = e.data && e.data.mtBar, ok = { '#EEF3E6': 1, '#F4F5F2': 1 };
+    if (typeof c !== 'string' || !ok[c]) return;
+    var r = document.documentElement; r.style.setProperty('--bar', c); r.classList.toggle('inapp', c === '#F4F5F2');
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
+  });
   function frame(u) {
     var f = $('appf') || document.createElement('iframe');
     f.id = 'appf'; f.title = 'Money Tracker'; f.setAttribute('allow', 'clipboard-write'); f.src = u;
