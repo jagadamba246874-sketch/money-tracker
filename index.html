@@ -158,10 +158,21 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
   window.addEventListener('message', function (e) {
     var h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; }
     if (!(h === 'script.google.com' || /\.googleusercontent\.com$/.test(h))) return;
+    if (e.data && e.data.mtHello && e.source) {  /* the code screen is up: pass typed digits to it until you click inside */
+      APP = { w: e.source, o: e.origin }; try { e.source.postMessage({ mtKeys: 'on' }, e.origin); } catch (x) {}
+      return;
+    }
     var c = e.data && e.data.mtBar, ok = { '#EEF3E6': 1, '#F4F5F2': 1 };
     if (typeof c !== 'string' || !ok[c]) return;
     var r = document.documentElement; r.style.setProperty('--bar', c); r.classList.toggle('inapp', c === '#F4F5F2');
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
+  });
+  var APP = null;
+  document.addEventListener('keydown', function (ev) {
+    if (!APP || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (!/^[0-9]$/.test(ev.key) && ev.key !== 'Backspace' && ev.key !== 'Enter') return;
+    ev.preventDefault();
+    try { APP.w.postMessage({ mtKey: ev.key }, APP.o); } catch (x) {}
   });
   function frame(u) {
     var f = $('appf') || document.createElement('iframe');
