@@ -14,20 +14,21 @@
 </script>
 <style>
   html.go body > *:not(#appf) { display:none !important; }
-  #appf { position:fixed; top:0; left:0; width:100%; height:100%; border:0; margin:0; padding:0; background:transparent; }
+  #appf { position:fixed; top:0; left:0; right:0; bottom:0; width:100%; height:100%; height:100dvh; border:0; margin:0; padding:0; background:transparent; }
   html.go, html.go body { overflow:hidden; }
-  /* background-color is also what the iPhone shows behind the clock, so it stays a plain colour; the app tells this page which one */
+  /* the app draws behind the iPhone clock itself; this colour only shows for a moment while it loads */
   html.go, html.go body { background-color:var(--bar,#EEF3E6) !important; background-image:linear-gradient(90deg,#fff min(50%,720px),#EEF3E6 min(50%,720px)) !important; min-height:100vh; }
-  @media (max-width:760px) { html.go, html.go body { background-image:linear-gradient(180deg,#EEF3E6 calc(env(safe-area-inset-top) + 252px),#fff calc(env(safe-area-inset-top) + 252px)) !important; } }
+  @media (max-width:760px) { html.go, html.go body { background-image:linear-gradient(180deg,#1C3A2E env(safe-area-inset-top),#EEF3E6 env(safe-area-inset-top),#EEF3E6 calc(env(safe-area-inset-top) + 252px),#fff calc(env(safe-area-inset-top) + 252px)) !important; } }
   html.go.inapp, html.go.inapp body { background-image:none !important; }
 </style>
 <title>Money Tracker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#EEF3E6">
+<meta name="theme-color" media="(max-width:760px)" content="#1C3A2E">
+<meta name="theme-color" id="tc" content="#EEF3E6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Money Tracker">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon-32.png">
@@ -158,6 +159,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
   window.addEventListener('message', function (e) {
     var h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; }
     if (!(h === 'script.google.com' || /\.googleusercontent\.com$/.test(h))) return;
+    if (e.data && (e.data.mtReady || e.data.mtHello) && e.source) { APPW = { w: e.source, o: e.origin }; sendSafe(); }
+    if (e.data && e.data.mtReady) return;
     if (e.data && e.data.mtHello && e.source) {  /* the code screen is up: pass typed digits to it until you click inside */
       APP = { w: e.source, o: e.origin }; try { e.source.postMessage({ mtKeys: 'on' }, e.origin); } catch (x) {}
       return;
@@ -165,9 +168,19 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
     var c = e.data && e.data.mtBar, ok = { '#EEF3E6': 1, '#F4F5F2': 1 };
     if (typeof c !== 'string' || !ok[c]) return;
     var r = document.documentElement; r.style.setProperty('--bar', c); r.classList.toggle('inapp', c === '#F4F5F2');
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
+    var m = document.getElementById('tc'); if (m) m.setAttribute('content', c);
   });
-  var APP = null;
+  var APP = null, APPW = null;
+  /* The iPhone's clock area and home bar, measured here and sent to the app */
+  var SAFE = document.createElement('div');
+  SAFE.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.documentElement.appendChild(SAFE);
+  function sendSafe() {
+    if (!APPW) return;
+    var cs = getComputedStyle(SAFE), v = function (x) { return Math.round(parseFloat(x) || 0); };
+    try { APPW.w.postMessage({ mtSafe: { t: v(cs.paddingTop), b: v(cs.paddingBottom), l: v(cs.paddingLeft), r: v(cs.paddingRight) } }, APPW.o); } catch (x) {}
+  }
+  window.addEventListener('resize', function () { setTimeout(sendSafe, 50); });
   document.addEventListener('keydown', function (ev) {
     if (!APP || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (!/^[0-9]$/.test(ev.key) && ev.key !== 'Backspace' && ev.key !== 'Enter') return;
