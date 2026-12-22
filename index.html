@@ -20,9 +20,12 @@
   html.go, html.go body { background-color:var(--bar,#EEF3E6) !important; background-image:linear-gradient(90deg,#fff min(50%,720px),#EEF3E6 min(50%,720px)) !important; min-height:100vh; }
   @media (max-width:760px) { html.go, html.go body { background-image:linear-gradient(180deg,#1C3A2E env(safe-area-inset-top),#EEF3E6 env(safe-area-inset-top),#EEF3E6 calc(env(safe-area-inset-top) + 252px),#fff calc(env(safe-area-inset-top) + 252px)) !important; } }
   html.go.inapp, html.go.inapp body { background-image:none !important; }
+  /* on a phone the app's title bar is green, so the clock area stays green too (the iPhone takes its colour from this page) */
+  @media (max-width:760px) { html.go.inapp, html.go.inapp body { background-color:#1C3A2E !important; } }
+  html, body { touch-action:manipulation; -webkit-text-size-adjust:100%; }
 </style>
 <title>Money Tracker</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" media="(max-width:760px)" content="#1C3A2E">
 <meta name="theme-color" id="tc" content="#EEF3E6">
 <meta name="mobile-web-app-capable" content="yes">
@@ -50,7 +53,7 @@
   .box { margin-top:28px; text-align:left; }
   label { display:block; font-size:13px; font-weight:600; color:var(--mute); margin-bottom:8px; }
   input { width:100%; height:50px; border-radius:12px; border:1px solid var(--line); background:#F7F9F5;
-    color:var(--ink); font:inherit; padding:0 14px; outline:none; }
+    color:var(--ink); font:inherit; font-size:16px; padding:0 14px; outline:none; }
   input:focus { border-color:var(--green); background:#fff; }
   .btn { display:flex; align-items:center; justify-content:center; width:100%; height:50px; margin-top:14px; border:0; border-radius:12px;
     background:var(--green); color:#fff; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
@@ -168,9 +171,13 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
     var c = e.data && e.data.mtBar, ok = { '#EEF3E6': 1, '#F4F5F2': 1 };
     if (typeof c !== 'string' || !ok[c]) return;
     var r = document.documentElement; r.style.setProperty('--bar', c); r.classList.toggle('inapp', c === '#F4F5F2');
-    var m = document.getElementById('tc'); if (m) m.setAttribute('content', c);
+    var phone = window.matchMedia && window.matchMedia('(max-width:760px)').matches;
+    var m = document.getElementById('tc'); if (m) m.setAttribute('content', phone && c === '#F4F5F2' ? '#1C3A2E' : c);
   });
   var APP = null, APPW = null;
+  /* no pinch or double-tap zoom: the app should stay put like a native one */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (ev) { ev.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (ev) { if (ev.scale !== undefined && ev.scale !== 1) ev.preventDefault(); }, { passive: false });
   /* The iPhone's clock area and home bar, measured here and sent to the app */
   var SAFE = document.createElement('div');
   SAFE.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
