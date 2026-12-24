@@ -17,17 +17,17 @@
   #appf { position:fixed; top:0; left:0; right:0; bottom:0; width:100%; height:100%; height:100dvh; border:0; margin:0; padding:0; background:transparent; }
   html.go, html.go body { overflow:hidden; }
   /* the app draws behind the iPhone clock itself; this colour only shows for a moment while it loads */
-  html.go, html.go body { background-color:var(--bar,#EEF3E6) !important; background-image:linear-gradient(90deg,#fff min(50%,720px),#EEF3E6 min(50%,720px)) !important; min-height:100vh; }
-  @media (max-width:760px) { html.go, html.go body { background-image:linear-gradient(180deg,#1C3A2E env(safe-area-inset-top),#EEF3E6 env(safe-area-inset-top),#EEF3E6 calc(env(safe-area-inset-top) + 252px),#fff calc(env(safe-area-inset-top) + 252px)) !important; } }
+  html.go, html.go body { background-color:var(--bar,#F2F2F7) !important; background-image:linear-gradient(90deg,#F2F2F7 min(50%,720px),#E9E9EE min(50%,720px)) !important; min-height:100vh; }
+  @media (max-width:760px) { html.go, html.go body { background-image:none !important; background-color:#F2F2F7 !important; } }
   html.go.inapp, html.go.inapp body { background-image:none !important; }
-  /* on a phone the app's title bar is green, so the clock area stays green too (the iPhone takes its colour from this page) */
-  @media (max-width:760px) { html.go.inapp, html.go.inapp body { background-color:#1C3A2E !important; } }
+  /* on a phone the clock area takes its colour from this page, so it matches the app's light grey */
+  @media (max-width:760px) { html.go.inapp, html.go.inapp body { background-color:#F2F2F7 !important; } }
   html, body { touch-action:manipulation; -webkit-text-size-adjust:100%; }
 </style>
 <title>Money Tracker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" media="(max-width:760px)" content="#1C3A2E">
-<meta name="theme-color" id="tc" content="#EEF3E6">
+<meta name="theme-color" media="(max-width:760px)" content="#F2F2F7">
+<meta name="theme-color" id="tc" content="#F2F2F7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Money Tracker">
@@ -168,11 +168,11 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
       APP = { w: e.source, o: e.origin }; try { e.source.postMessage({ mtKeys: 'on' }, e.origin); } catch (x) {}
       return;
     }
-    var c = e.data && e.data.mtBar, ok = { '#EEF3E6': 1, '#F4F5F2': 1 };
+    var c = e.data && e.data.mtBar, ok = { '#EEF3E6': 1, '#F4F5F2': 1, '#F2F2F7': 1 };
     if (typeof c !== 'string' || !ok[c]) return;
-    var r = document.documentElement; r.style.setProperty('--bar', c); r.classList.toggle('inapp', c === '#F4F5F2');
+    var r = document.documentElement; r.style.setProperty('--bar', c); r.classList.toggle('inapp', c === '#F4F5F2' || c === '#F2F2F7');
     var phone = window.matchMedia && window.matchMedia('(max-width:760px)').matches;
-    var m = document.getElementById('tc'); if (m) m.setAttribute('content', phone && c === '#F4F5F2' ? '#1C3A2E' : c);
+    var m = document.getElementById('tc'); if (m) m.setAttribute('content', '#F2F2F7');
   });
   var APP = null, APPW = null;
   /* no pinch or double-tap zoom: the app should stay put like a native one */
